@@ -114,7 +114,7 @@ jobs:
           "$($picture.Width) x $($picture.Height), $($colours.Count) colours"
           if ($colours.Count -lt 50) { throw "The window is empty" }
 
-      - name: Use the menus of the plugin's window
+      - name: Use the menus and settings in the plugin's window
         env:
           GALLIUM_DRIVER: llvmpipe
         run: |

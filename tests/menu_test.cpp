@@ -1,5 +1,5 @@
-// Opens the built CLAP plugin's window inside another, as a DAW does, and uses its menus with the
-// mouse. Windows only. Writes what it sees to the folder it is given.
+// Opens the built CLAP plugin's window inside another, as a DAW does, and uses its settings with the
+// mouse and the keyboard. Windows only. Writes what it sees to the folder it is given.
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -9,6 +9,7 @@
 #include <clap/clap.h>
 
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -62,8 +63,36 @@ void click(int x, int y, int hold) {
   button(MOUSEEVENTF_LEFTUP);
 }
 
+void type(WORD key) {
+  INPUT input = {};
+  input.type = INPUT_KEYBOARD;
+  input.ki.wVk = key;
+  SendInput(1, &input, sizeof(input));
+  input.ki.dwFlags = KEYEVENTF_KEYUP;
+  SendInput(1, &input, sizeof(input));
+  Sleep(50);
+}
+
+double valueOf(const char* name) {
+  const auto* params = static_cast<const clap_plugin_params_t*>(gPlugin->get_extension(gPlugin, CLAP_EXT_PARAMS));
+  clap_param_info_t info;
+  double value = -1;
+  for (uint32_t i = 0; i < params->count(gPlugin); i++)
+    if (params->get_info(gPlugin, i, &info) && !std::strcmp(info.name, name)) params->get_value(gPlugin, info.id, &value);
+  return value;
+}
+
 std::string gFolder;
 int gFailures = 0;
+
+void check(const char* param, double expected) {
+  const double value = valueOf(param);
+  std::printf("  %s is %g\n", param, value);
+  if (value != expected) {
+    std::printf("  and not %g\n", expected);
+    gFailures++;
+  }
+}
 
 /** The user, on a thread of its own: the menu keeps the window's thread busy. */
 DWORD WINAPI user(void*) {
@@ -76,7 +105,9 @@ DWORD WINAPI user(void*) {
   const struct {
     const char* name;
     int x, y;
-  } menus[] = {{"fill", 70, 607}, {"signature", 1010, 60}, {"rows", 1010, 227}};
+    /** The setting that the second choice of the menu changes to 1. */
+    const char* param;
+  } menus[] = {{"fill", 70, 607, nullptr}, {"signature", 1010, 60, "Time signature"}, {"rows", 1010, 227, "Extra rows"}};
   for (const auto& menu : menus) {
     for (const int hold : {60, 400}) {
       const int x = r.left + static_cast<int>(menu.x * scale), y = r.top + static_cast<int>(menu.y * scale);
@@ -94,17 +125,26 @@ DWORD WINAPI user(void*) {
       if (!open) {
         gFailures++;
       } else {
-        click(m.left + 30, m.top + 12, 60);
+        click(m.left + 30, m.top + 34, 60);
         Sleep(400);
         if (openMenu()) {
           std::printf("  it doesn't close\n");
           gFailures++;
         }
+        if (menu.param) check(menu.param, 1);
       }
       picture(gFolder + "/" + menu.name + std::to_string(hold) + "-after.bmp");
       std::fflush(stdout);
     }
   }
+  // A number is typed after a click.
+  click(r.left + static_cast<int>(1000 * scale), r.top + static_cast<int>(421 * scale), 60);
+  Sleep(400);
+  type('5');
+  picture(gFolder + "/typing.bmp");
+  type(VK_RETURN);
+  Sleep(400);
+  check("Output channel", 5);
   PostMessageW(gHost, WM_CLOSE, 0, 0);
   return 0;
 }
