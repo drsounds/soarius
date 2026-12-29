@@ -104,6 +104,8 @@ void MenuButton::OnPopupMenuSelection(IPopupMenu* menu, int) {
 
 RowControl::RowControl(const IRECT& bounds, int param) : IControl(bounds, param) {
   mDblAsSingleClick = true;
+  // iPlug2 ignores PromptUserInput(), for menus and for typing, unless a control asks for it.
+  DisablePrompt(false);
   mText = IText(16, kCream, kMedium, EAlign::Center, EVAlign::Middle, 0, kDusk, kCream);
 }
 

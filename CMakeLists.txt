@@ -78,6 +78,12 @@ target_link_libraries(plugin-test PRIVATE ${CMAKE_DL_LIBS})
 add_dependencies(plugin-test ${PROJECT_NAME}-clap)
 add_test(NAME plugin COMMAND plugin-test "${CMAKE_BINARY_DIR}/out/${PROJECT_NAME}.clap")
 
+# Uses its menus and settings with the mouse, so it needs a screen of its own: not a part of ctest.
+if(WIN32)
+  add_executable(menu-test tests/menu_test.cpp)
+  target_include_directories(menu-test SYSTEM PRIVATE ${sdks}/CLAP_SDK/include)
+endif()
+
 # --- What is handed out: cmake --install <build> --prefix <folder> ---
 
 install(DIRECTORY ${CMAKE_BINARY_DIR}/out/${PROJECT_NAME}.vst3 DESTINATION . USE_SOURCE_PERMISSIONS)
